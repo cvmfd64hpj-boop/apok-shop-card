@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NFC Визитка заведения</title>
+  <style>
+    :root {
+      --bg-outer: #07070a;
+      --bg-card: #121218;
+      --bg-surface: #1b1b24;
+      --bg-surface-hover: #23232f;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --accent-lavender: #a899f8;
+      --accent-lavender-hover: #b6a9ff;
+      --accent-lavender-text: #11101d;
+      --green-pill-bg: rgba(16, 185, 129, 0.14);
+      --green-pill-text: #34d399;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.4);
+      --warn-text: #fcd34d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background:
+        radial-gradient(120% 45% at 50% 0%, rgba(124, 92, 252, 0.22) 0%, rgba(18, 18, 24, 0) 75%),
+        var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 32px;
+      padding: 20px 18px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Local File Notice Banner */
+    .local-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 16px;
+      padding: 11px 13px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .local-banner strong {
+      color: #fff;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .nfc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #d1d5db;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .icon-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .icon-circle-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Profile Header */
+    .profile-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .logo-wrapper {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      margin-bottom: 14px;
+    }
+
+    .logo-box {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #641723, #3b0b13);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .logo-monogram {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fce7f3;
+    }
+
+    .status-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 3px solid var(--bg-card);
+    }
+
+    .status-dot.offline {
+      background: #6b7280;
+    }
+
+    .biz-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 5px;
+    }
+
+    .biz-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .hours-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green-pill-bg);
+      color: var(--green-pill-text);
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .hours-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Primary Lavender CTA (Review) */
+    .review-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--accent-lavender);
+      color: var(--accent-lavender-text);
+      text-decoration: none;
+      padding: 14px 16px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .review-card:hover {
+      background: var(--accent-lavender-hover);
+    }
+
+    .review-card:active {
+      transform: scale(0.985);
+    }
+
+    .review-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .review-star-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(17, 16, 29, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .review-text h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .review-text p {
+      font-size: 12.5px;
+      opacity: 0.8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .review-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(17, 16, 29, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 2-Column Social Grid */
+    .social-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .social-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px 14px;
+      text-decoration: none;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .social-card:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    .social-card:active {
+      transform: scale(0.98);
+    }
+
+    .social-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .social-card span {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Action Row Cards (Phone & Address) */
+    .row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: background 0.18s ease;
+    }
+
+    .row-card:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .row-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #d1d5db;
+    }
+
+    .row-info {
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+
+    .row-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .pill-action-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .card-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .admin-trigger-link {
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .admin-trigger-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    /* ================= ADMIN DASHBOARD ================= */
+    .hidden {
+      display: none !important;
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .admin-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .back-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #d1d5db;
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 11px 13px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-lavender);
+    }
+
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .logo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-preview-small {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #3b0b13;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-preview-small img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-btn {
+      background: var(--bg-surface);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      color: #e5e7eb;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+      flex: 1;
+      text-align: center;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 11px 14px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--accent-lavender);
+      color: var(--accent-lavender-text);
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-lavender-hover);
+    }
+
+    .secondary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .sec-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: #e5e7eb;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sec-btn:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    /* Direct Link Box */
+    .nfc-link-box {
+      margin-top: 12px;
+      background: var(--bg-surface);
+      border: 1px solid rgba(168, 153, 248, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .nfc-link-box-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-lavender);
+      margin-bottom: 6px;
+    }
+
+    .nfc-link-textarea {
+      width: 100%;
+      background: #101016;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 10px;
+      color: #fff;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: none;
+      word-break: break-all;
+      outline: none;
+    }
+
+    .nfc-link-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 350px;
+      background: #171720;
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .modal-box h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .modal-box p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .pin-input {
+      width: 100%;
+      text-align: center;
+      font-size: 22px;
+      letter-spacing: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+
+    .modal-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #272734;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- ==================== PUBLIC CARD VIEW ==================== -->
+    <section id="publicView">
+      <div class="local-banner hidden" id="localFileBanner">
+        <strong>Файл открыт локально с телефона.</strong> В этом режиме iPhone блокирует переход в 2ГИС, Instagram и звонки. Загрузите этот файл <code>index.html</code> на <strong>tiiny.host</strong> в Google Chrome — тогда все кнопки заработают у вас и у клиентов.
+      </div>
+
+      <div class="top-bar">
+        <div class="nfc-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b7cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
+            <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
+            <path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"/>
+            <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+          </svg>
+          <span>NFC Tap</span>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="icon-circle-btn" id="openAdminTopBtn" title="Личный кабинет заведения">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+
+          <button type="button" class="icon-circle-btn" id="shareBtn" title="Поделиться визиткой">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile -->
+      <div class="profile-section">
+        <div class="logo-wrapper">
+          <div class="logo-box" id="publicLogoBox">
+            <span class="logo-monogram">AS</span>
+          </div>
+          <span class="status-dot" id="publicStatusDot"></span>
+        </div>
+        <h1 class="biz-title" id="publicName">Apok Shop</h1>
+        <p class="biz-subtitle" id="publicSubtitle">Магазин женской одежды</p>
+        <div class="hours-pill">
+          <span class="hours-dot"></span>
+          <span id="publicHours">10:00-20:00</span>
+        </div>
+      </div>
+
+      <!-- Review CTA (no target="_blank" so iOS opens native app/tab reliably) -->
+      <a href="https://2gis.kz" class="review-card" id="publicReviewLink">
+        <div class="review-left">
+          <div class="review-star-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#11101d">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </div>
+          <div class="review-text">
+            <h3 id="publicReviewTitle">Оставить отзыв</h3>
+            <p id="publicReviewSub">2ГИС / Яндекс · Будем рады оценке</p>
+          </div>
+        </div>
+        <div class="review-arrow">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#11101d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="7" y1="17" x2="17" y2="7"/>
+            <polyline points="7 7 17 7 17 17"/>
+          </svg>
+        </div>
+      </a>
+
+      <!-- WhatsApp & Instagram -->
+      <div class="social-grid">
+        <a href="https://wa.me/77756851210" class="social-card" id="publicWaLink">
+          <div class="social-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </div>
+          <span>WhatsApp</span>
+        </a>
+
+        <a href="https://instagram.com/apok.shop" class="social-card" id="publicIgLink">
+          <div class="social-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e1306c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+            </svg>
+          </div>
+          <span>Instagram</span>
+        </a>
+      </div>
+
+      <!-- Phone Card -->
+      <a href="tel:+77756851210" class="row-card" id="publicPhoneLink">
+        <div class="row-left">
+          <div class="row-icon-box">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </div>
+          <div class="row-info">
+            <div class="row-title" id="publicPhoneDisplay">+77756851210</div>
+            <div class="row-sub" id="publicPhoneSub">Позвонить администратору</div>
+          </div>
+        </div>
+        <span class="pill-action-btn">Вызов</span>
+      </a>
+
+      <!-- Address Card -->
+      <a href="https://2gis.kz" class="row-card" id="publicAddressLink">
+        <div class="row-left">
+          <div class="row-icon-box">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#a899f8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div class="row-info">
+            <div class="row-title" id="publicAddressText">г. Атырау, ул. Сатпаева, 15</div>
+            <div class="row-sub" id="publicAddressSub">Открыть на карте · 2ГИС</div>
+          </div>
+        </div>
+        <span class="pill-action-btn">Карта</span>
+      </a>
+
+      <div class="card-footer">
+        <button type="button" class="admin-trigger-link" id="openAdminBottomBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Личный кабинет владельца
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+    <section id="adminView" class="hidden">
+      <div class="admin-header">
+        <h2>Личный кабинет</h2>
+        <button type="button" class="back-btn" id="closeAdminBtn">← На визитку</button>
+      </div>
+
+      <form id="adminForm">
+        <div class="form-group">
+          <label class="form-label">Логотип заведения</label>
+          <div class="logo-upload-row">
+            <div class="logo-preview-small" id="adminLogoPreview">
+              <span style="font-weight:700;font-size:15px;">AS</span>
+            </div>
+            <label class="file-btn">
+              Загрузить фото / логотип
+              <input type="file" id="logoFileInput" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Название заведения</label>
+          <input type="text" class="form-input" id="inName" placeholder="Например: Apok Shop" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Описание / Категория</label>
+          <input type="text" class="form-input" id="inSubtitle" placeholder="Например: Магазин женской одежды" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">График работы</label>
+          <input type="text" class="form-input" id="inHours" placeholder="10:00-20:00" />
+        </div>
+
+        <div class="toggle-row">
+          <span>Зелёный индикатор (Открыто / Онлайн)</span>
+          <input type="checkbox" id="inOnline" checked style="width:18px;height:18px;accent-color:#34d399;" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Адрес заведения</label>
+          <input type="text" class="form-input" id="inAddress" placeholder="Город, улица, дом / ТРЦ" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ссылка на карту (2ГИС / Яндекс / Google)</label>
+          <input type="text" class="form-input" id="inMapUrl" placeholder="Вставьте ссылку из 2ГИС" />
+          <div class="form-hint">Можно вставить прямо сообщение «Поделиться» из 2ГИС — ссылка извлечётся автоматически.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">WhatsApp (номер или ссылка)</label>
+          <input type="text" class="form-input" id="inWhatsapp" placeholder="+77756851210 или https://wa.me/..." />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Instagram (никнейм или ссылка)</label>
+          <input type="text" class="form-input" id="inInstagram" placeholder="@apok.shop или https://instagram.com/..." />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Номер телефона для звонка</label>
+          <input type="tel" class="form-input" id="inPhone" placeholder="+77756851210" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Подпись под телефоном</label>
+          <input type="text" class="form-input" id="inPhoneSub" placeholder="Позвонить администратору" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ссылка для отзывов / соцсети (2ГИС / Яндекс / TikTok)</label>
+          <input type="text" class="form-input" id="inReviewUrl" placeholder="https://2gis.kz/... или https://tiktok.com/..." />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">PIN-код входа в личный кабинет</label>
+          <input type="text" class="form-input" id="inPin" maxlength="8" placeholder="1234" />
+          <div class="form-hint">По умолчанию: 1234. Защищает кабинет от посторонних.</div>
+        </div>
+
+        <button type="submit" class="primary-btn">Сохранить изменения</button>
+
+        <div class="secondary-actions">
+          <button type="button" class="sec-btn" id="copyNfcLinkBtn">Скопировать NFC-ссылку</button>
+          <button type="button" class="sec-btn" id="downloadHtmlBtn">Скачать готовый HTML</button>
+        </div>
+
+        <div class="nfc-link-box hidden" id="nfcLinkBox">
+          <div class="nfc-link-box-title">Ваша NFC-ссылка (нажмите и скопируйте):</div>
+          <textarea class="nfc-link-textarea" id="nfcLinkOutput" rows="3" readonly></textarea>
+          <div class="nfc-link-actions">
+            <button type="button" class="sec-btn" style="flex:1;" id="selectAllLinkBtn">Выделить ссылку</button>
+            <button type="button" class="sec-btn" style="flex:1;background:rgba(168,153,248,0.2);border-color:rgba(168,153,248,0.45);" id="manualCopyBtn">Копировать</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- PIN Modal -->
+  <div class="modal-overlay hidden" id="pinModal">
+    <div class="modal-box">
+      <h3>Вход в кабинет</h3>
+      <p>Введите PIN-код владельца (по умолчанию 1234)</p>
+      <input type="password" inputmode="numeric" class="pin-input" id="pinField" maxlength="8" placeholder="••••" />
+      <div class="modal-btns">
+        <button type="button" class="sec-btn" id="cancelPinBtn">Отмена</button>
+        <button type="button" class="primary-btn" style="margin-top:0;" id="confirmPinBtn">Войти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local file explanation modal when tapping external link inside file:// -->
+  <div class="modal-overlay hidden" id="localLinkModal">
+    <div class="modal-box">
+      <h3 id="localModalTitle">Переход заблокирован iPhone</h3>
+      <p>Вы открыли файл с памяти телефона, поэтому iPhone не даёт перейти по внешней ссылке. Ваша сохранённая ссылка готова:</p>
+      <textarea class="nfc-link-textarea" id="localModalUrl" rows="2" readonly style="margin-bottom:12px;"></textarea>
+      <div class="modal-btns">
+        <button type="button" class="sec-btn" id="closeLocalModalBtn">Закрыть</button>
+        <button type="button" class="primary-btn" style="margin-top:0;" id="copyLocalModalBtn">Скопировать</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Готово!</div>
+
+  <script>
+    const STORAGE_KEY = "nfc_venue_profile_v1";
+
+    const DEFAULT_DATA = {
+      name: "Apok Shop",
+      subtitle: "Магазин женской одежды",
+      hours: "10:00-20:00",
+      online: true,
+      address: "г. Атырау, ул. Сатпаева, 15",
+      mapUrl: "",
+      whatsapp: "+77756851210",
+      instagram: "apok.shop",
+      phone: "+77756851210",
+      phoneSub: "Позвонить администратору",
+      reviewUrl: "https://2gis.kz",
+      logoDataUrl: "",
+      pin: "1234"
+    };
+
+    let state = loadState();
+
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function decodeBase64Utf8(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function loadState() {
+      try {
+        const hash = window.location.hash;
+        if (hash && hash.startsWith("#data=")) {
+          const encoded = hash.slice(6);
+          const json = decodeBase64Utf8(encoded);
+          const parsed = JSON.parse(json);
+          return { ...DEFAULT_DATA, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Hash parse skipped:", e);
+      }
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...DEFAULT_DATA, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn("LocalStorage read error:", e);
+      }
+
+      return { ...DEFAULT_DATA };
+    }
+
+    function readCurrentFormValues() {
+      return {
+        name: document.getElementById("inName").value.trim(),
+        subtitle: document.getElementById("inSubtitle").value.trim(),
+        hours: document.getElementById("inHours").value.trim(),
+        online: document.getElementById("inOnline").checked,
+        address: document.getElementById("inAddress").value.trim(),
+        mapUrl: document.getElementById("inMapUrl").value.trim(),
+        whatsapp: document.getElementById("inWhatsapp").value.trim(),
+        instagram: document.getElementById("inInstagram").value.trim(),
+        phone: document.getElementById("inPhone").value.trim(),
+        phoneSub: document.getElementById("inPhoneSub").value.trim(),
+        reviewUrl: document.getElementById("inReviewUrl").value.trim(),
+        pin: document.getElementById("inPin").value.trim() || "1234"
+      };
+    }
+
+    function saveState(newData) {
+      state = { ...state, ...newData };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Storage warning:", e);
+      }
+      renderPublic();
+    }
+
+    // Extracts http(s) URL even if user pasted full share message from 2GIS / TikTok / Instagram
+    function extractCleanUrl(raw) {
+      const v = (raw || "").trim();
+      if (!v) return "";
+      const match = v.match(/https?:\/\/[^\s"'<>]+/i);
+      if (match) return match[0];
+      if (/^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(v)) {
+        return "https://" + v;
+      }
+      return "";
+    }
+
+    function normalizeWhatsApp(val) {
+      const extracted = extractCleanUrl(val);
+      if (extracted) return extracted;
+      const digits = (val || "").replace(/\D/g, "");
+      return digits ? ("https://wa.me/" + digits) : "";
+    }
+
+    function normalizeInstagram(val) {
+      const extracted = extractCleanUrl(val);
+      if (extracted) return extracted;
+      const handle = (val || "").trim().replace(/^@/, "").replace(/\/+$/, "");
+      return handle ? ("https://instagram.com/" + handle) : "";
+    }
+
+    function normalizeMapUrl(address, customUrl) {
+      const custom = extractCleanUrl(customUrl);
+      if (custom) return custom;
+      if (!address || !address.trim()) return "";
+      return "https://2gis.kz/search/" + encodeURIComponent(address.trim());
+    }
+
+    function getMonogram(name) {
+      const words = (name || "AS").trim().split(/\s+/);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+      return (name || "AS").slice(0, 2).toUpperCase();
+    }
+
+    function bindSmartLink(el, url, emptyMessage) {
+      if (url) {
+        el.href = url;
+        el.onclick = function (e) {
+          // If opened via local file:// on iPhone, QuickLook blocks external navigation silently.
+          if (window.location.protocol === "file:") {
+            e.preventDefault();
+            document.getElementById("localModalUrl").value = url;
+            document.getElementById("localLinkModal").classList.remove("hidden");
+          }
+        };
+      } else {
+        el.href = "#";
+        el.onclick = function (e) {
+          e.preventDefault();
+          showToast(emptyMessage);
+        };
+      }
+    }
+
+    function renderPublic() {
+      document.title = (state.name || "NFC Визитка") + " — NFC Визитка";
+      document.getElementById("publicName").textContent = state.name || "Без названия";
+      document.getElementById("publicSubtitle").textContent = state.subtitle || "";
+      document.getElementById("publicHours").textContent = state.hours || "Круглосуточно";
+
+      const localBanner = document.getElementById("localFileBanner");
+      if (window.location.protocol === "file:") {
+        localBanner.classList.remove("hidden");
+      } else {
+        localBanner.classList.add("hidden");
+      }
+
+      const dot = document.getElementById("publicStatusDot");
+      dot.classList.toggle("offline", !state.online);
+
+      const logoBox = document.getElementById("publicLogoBox");
+      if (state.logoDataUrl) {
+        logoBox.innerHTML = '<img src="' + state.logoDataUrl + '" alt="Logo" />';
+      } else {
+        logoBox.innerHTML = '<span class="logo-monogram">' + getMonogram(state.name) + '</span>';
+      }
+
+      bindSmartLink(
+        document.getElementById("publicReviewLink"),
+        extractCleanUrl(state.reviewUrl),
+        "Укажите ссылку для отзывов в кабинете"
+      );
+
+      bindSmartLink(
+        document.getElementById("publicWaLink"),
+        normalizeWhatsApp(state.whatsapp),
+        "Укажите номер WhatsApp в кабинете"
+      );
+
+      bindSmartLink(
+        document.getElementById("publicIgLink"),
+        normalizeInstagram(state.instagram),
+        "Укажите Instagram в кабинете"
+      );
+
+      const cleanPhone = (state.phone || "").replace(/[^+\d]/g, "");
+      const phoneUrl = cleanPhone ? ("tel:" + cleanPhone) : "";
+      bindSmartLink(
+        document.getElementById("publicPhoneLink"),
+        phoneUrl,
+        "Укажите номер телефона в кабинете"
+      );
+      document.getElementById("publicPhoneDisplay").textContent = state.phone || "Не указан";
+      document.getElementById("publicPhoneSub").textContent = state.phoneSub || "Позвонить администратору";
+
+      bindSmartLink(
+        document.getElementById("publicAddressLink"),
+        normalizeMapUrl(state.address, state.mapUrl),
+        "Укажите адрес или ссылку на 2ГИС в кабинете"
+      );
+      document.getElementById("publicAddressText").textContent = state.address || "Адрес не указан";
+    }
+
+    function populateAdminForm() {
+      document.getElementById("inName").value = state.name || "";
+      document.getElementById("inSubtitle").value = state.subtitle || "";
+      document.getElementById("inHours").value = state.hours || "";
+      document.getElementById("inOnline").checked = Boolean(state.online);
+      document.getElementById("inAddress").value = state.address || "";
+      document.getElementById("inMapUrl").value = state.mapUrl || "";
+      document.getElementById("inWhatsapp").value = state.whatsapp || "";
+      document.getElementById("inInstagram").value = state.instagram || "";
+      document.getElementById("inPhone").value = state.phone || "";
+      document.getElementById("inPhoneSub").value = state.phoneSub || "";
+      document.getElementById("inReviewUrl").value = state.reviewUrl || "";
+      document.getElementById("inPin").value = state.pin || "1234";
+
+      const prev = document.getElementById("adminLogoPreview");
+      if (state.logoDataUrl) {
+        prev.innerHTML = '<img src="' + state.logoDataUrl + '" alt="Preview" />';
+      } else {
+        prev.innerHTML = '<span style="font-weight:700;font-size:15px;">' + getMonogram(state.name) + '</span>';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(function () { t.classList.remove("show"); }, 2800);
+    }
+
+    async function copyTextReliably(text, textareaEl) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {}
+      }
+
+      try {
+        textareaEl.focus();
+        textareaEl.select();
+        textareaEl.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        if (ok) return true;
+      } catch (e) {}
+
+      return false;
+    }
+
+    // Logo upload
+    document.getElementById("logoFileInput").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const size = 220;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const compressed = canvas.toDataURL("image/jpeg", 0.82);
+          state.logoDataUrl = compressed;
+          document.getElementById("adminLogoPreview").innerHTML = '<img src="' + compressed + '" alt="Preview" />';
+          showToast("Логотип загружен");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Open Admin
+    function requestAdminOpen() {
+      const pinModal = document.getElementById("pinModal");
+      const pinField = document.getElementById("pinField");
+      pinField.value = "";
+      pinModal.classList.remove("hidden");
+      setTimeout(function () { pinField.focus(); }, 50);
+    }
+
+    document.getElementById("openAdminTopBtn").addEventListener("click", requestAdminOpen);
+    document.getElementById("openAdminBottomBtn").addEventListener("click", requestAdminOpen);
+
+    document.getElementById("cancelPinBtn").addEventListener("click", function () {
+      document.getElementById("pinModal").classList.add("hidden");
+    });
+
+    function verifyPin() {
+      const entered = document.getElementById("pinField").value.trim();
+      const actual = (state.pin || "1234").trim();
+      if (entered === actual) {
+        document.getElementById("pinModal").classList.add("hidden");
+        populateAdminForm();
+        document.getElementById("publicView").classList.add("hidden");
+        document.getElementById("adminView").classList.remove("hidden");
+      } else {
+        showToast("Неверный PIN-код");
+      }
+    }
+
+    document.getElementById("confirmPinBtn").addEventListener("click", verifyPin);
+    document.getElementById("pinField").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") verifyPin();
+    });
+
+    document.getElementById("closeAdminBtn").addEventListener("click", function () {
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("publicView").classList.remove("hidden");
+    });
+
+    // Local link modal handlers
+    document.getElementById("closeLocalModalBtn").addEventListener("click", function () {
+      document.getElementById("localLinkModal").classList.add("hidden");
+    });
+
+    document.getElementById("copyLocalModalBtn").addEventListener("click", async function () {
+      const out = document.getElementById("localModalUrl");
+      const copied = await copyTextReliably(out.value, out);
+      if (copied) {
+        showToast("Ссылка скопирована!");
+        document.getElementById("localLinkModal").classList.add("hidden");
+      } else {
+        out.focus();
+        out.select();
+        out.setSelectionRange(0, out.value.length);
+        showToast("Нажмите «Скопировать» во всплывающем меню");
+      }
+    });
+
+    // Save Form
+    document.getElementById("adminForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      saveState(readCurrentFormValues());
+      showToast("Данные заведения сохранены!");
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("publicView").classList.remove("hidden");
+    });
+
+    function buildShareUrl() {
+      saveState(readCurrentFormValues());
+      const payload = { ...state };
+      delete payload.pin;
+      delete payload.logoDataUrl;
+      const jsonStr = JSON.stringify(payload);
+      const b64 = encodeBase64Utf8(jsonStr);
+      const baseUrl = window.location.href.split("#")[0];
+      return baseUrl + "#data=" + b64;
+    }
+
+    async function revealAndCopyNfcLink() {
+      const url = buildShareUrl();
+      const box = document.getElementById("nfcLinkBox");
+      const out = document.getElementById("nfcLinkOutput");
+
+      out.value = url;
+      box.classList.remove("hidden");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      const copied = await copyTextReliably(url, out);
+      if (copied) {
+        showToast("NFC-ссылка скопирована!");
+      } else {
+        out.focus();
+        out.select();
+        out.setSelectionRange(0, url.length);
+        showToast("Нажмите «Копировать» во всплывающем меню");
+      }
+    }
+
+    document.getElementById("copyNfcLinkBtn").addEventListener("click", revealAndCopyNfcLink);
+
+    document.getElementById("selectAllLinkBtn").addEventListener("click", function () {
+      const out = document.getElementById("nfcLinkOutput");
+      out.focus();
+      out.select();
+      out.setSelectionRange(0, out.value.length);
+    });
+
+    document.getElementById("manualCopyBtn").addEventListener("click", async function () {
+      const out = document.getElementById("nfcLinkOutput");
+      const copied = await copyTextReliably(out.value, out);
+      if (copied) {
+        showToast("Ссылка скопирована!");
+      } else {
+        out.focus();
+        out.select();
+        out.setSelectionRange(0, out.value.length);
+        showToast("Зажмите синий текст и нажмите «Скопировать»");
+      }
+    });
+
+    // Export standalone HTML with baked-in data
+    document.getElementById("downloadHtmlBtn").addEventListener("click", function () {
+      saveState(readCurrentFormValues());
+      const cloneRoot = document.documentElement.cloneNode(true);
+      const pub = cloneRoot.querySelector("#publicView");
+      const adm = cloneRoot.querySelector("#adminView");
+      const modal = cloneRoot.querySelector("#pinModal");
+      const localModal = cloneRoot.querySelector("#localLinkModal");
+      const linkBox = cloneRoot.querySelector("#nfcLinkBox");
+      if (pub) pub.classList.remove("hidden");
+      if (adm) adm.classList.add("hidden");
+      if (modal) modal.classList.add("hidden");
+      if (localModal) localModal.classList.add("hidden");
+      if (linkBox) linkBox.classList.add("hidden");
+
+      const updatedDoc = cloneRoot.outerHTML.replace(
+        /const DEFAULT_DATA = \{[\s\S]*?\};/,
+        "const DEFAULT_DATA = " + JSON.stringify(state, null, 2) + ";"
+      );
+      const blob = new Blob(["<!DOCTYPE html>\n" + updatedDoc], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+      showToast("Файл index.html скачан!");
+    });
+
+    // Share button on public card
+    document.getElementById("shareBtn").addEventListener("click", async function () {
+      const payload = { ...state };
+      delete payload.pin;
+      delete payload.logoDataUrl;
+      const b64 = encodeBase64Utf8(JSON.stringify(payload));
+      const baseUrl = window.location.href.split("#")[0];
+      const shareUrl = baseUrl + "#data=" + b64;
+
+      if (navigator.share && window.location.protocol !== "file:") {
+        try {
+          await navigator.share({
+            title: state.name,
+            text: state.name + " — " + state.subtitle,
+            url: shareUrl
+          });
+          return;
+        } catch (e) {}
+      }
+
+      const temp = document.createElement("textarea");
+      temp.value = shareUrl;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      const copied = await copyTextReliably(shareUrl, temp);
+      document.body.removeChild(temp);
+
+      if (copied) {
+        showToast("NFC-ссылка скопирована!");
+      } else {
+        requestAdminOpen();
+        showToast("Войдите в кабинет (1234), чтобы скопировать ссылку");
+      }
+    });
+
+    renderPublic();
+  </script>
+</body>
+</html>
